@@ -18,7 +18,7 @@ public sealed class InMemoryCustomerRepositoryBulkDeleteTests
         var remaining = await repository.GetAllAsync(CancellationToken.None);
 
         Assert.True(deleted);
-        Assert.Equal(18, remaining.Count);
+        Assert.Equal(248, remaining.Count);
         Assert.DoesNotContain(remaining, customer => ids.Contains(customer.Id));
     }
 
@@ -71,7 +71,7 @@ public sealed class InMemoryCustomerRepositoryBulkDeleteTests
 
         Assert.Single(results, deleted => deleted);
         Assert.Single(results, deleted => !deleted);
-        Assert.Equal(18, remaining.Count);
+        Assert.Equal(248, remaining.Count);
         Assert.Contains(remaining, customer =>
             customer.Id == ids[0] || customer.Id == ids[2]);
     }

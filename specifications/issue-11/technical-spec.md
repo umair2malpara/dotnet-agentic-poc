@@ -298,3 +298,18 @@ No database changes required. No tables, views, stored procedures, functions, in
 - The user approved the endpoint details and technical decisions in this specification before setup/development.
 - Every requirement is mapped to BDD tests in `traceability-matrix.md`.
 - No code, branch, build, or test work is part of this specification stage.
+
+## Issue #12 Superseding Amendment
+
+**Status:** Approved by the user on 2026-11-27, aligned with the approved Issue #12 specification package.
+
+Issue #12 updates this specification in the following areas:
+
+- Replace the 20-record seed requirement with exactly 250 deterministic records.
+- Replace the no-search/no-pagination Customer list scope with a server-driven paged grid.
+- Extend the Customer domain/API/model/form contracts with eight optional profile fields.
+- Add validated paging, filtering, sorting, and total-count contracts.
+- Preserve no-query `GET /api/customers` collection behavior for dashboard compatibility.
+- Preserve existing Issue #11 routes, CRUD operations, action bar, dialogs, notifications, breadcrumbs, floating surfaces, and sidebar behavior.
+
+The complete Issue #12 implementation design is documented in `specifications/issue-12/technical-spec.md`.

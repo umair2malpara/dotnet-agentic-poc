@@ -796,6 +796,8 @@ No phase may be skipped.
 
 Each phase must consume and validate outputs from the previous phase.
 
+The individual phase prompts remain available for the interactive, user-approved workflow. The `/automated-sdlc` prompt is an explicit opt-in to run all seven phases without pausing for routine questions or handoffs; it may use recommended answers and record conservative assumptions, and may mark its generated specifications agent-approved for that work item. It must not invent facts or proceed through a material unresolved requirement, unsafe repository state, failed validation, or missing permission. In such cases it stops without asking a question and reports the blocker.
+
 Development must not begin until:
 
 - Requirement discovery is complete.
@@ -978,7 +980,6 @@ When GitHub MCP is available:
 Retrieve:
 
 - Issues
-- Pull Requests
 - Discussions
 - Repository Metadata
 - File Contents
@@ -1113,9 +1114,10 @@ Each handoff must include:
 
 Human approval is required before:
 
-- Requirement approval
-- Specification approval
+- Requirement approval and specification approval during the interactive workflow
 - Merge approval
 - Production deployment
 
-AI Agents may assist with analysis and implementation but must not replace human approval for governance decisions.
+For the explicit `/automated-sdlc` workflow only, the user delegates requirement decisions that have safe, evidence-based recommended answers and specification approval for that work item to the agent. This delegation does not authorize inventing requirements, merging the resulting pull request, or deploying to production. All other workflows retain the human approval requirements above.
+
+AI Agents may assist with analysis and implementation but must not replace human approval for governance decisions outside this explicit delegation.

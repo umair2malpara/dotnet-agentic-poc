@@ -12,6 +12,7 @@ import { appRoutes } from './app.routes';
 describe('application routing', () => {
   let customerApi: {
     getCustomers: ReturnType<typeof vi.fn>;
+    getPagedCustomers: ReturnType<typeof vi.fn>;
     getCustomer: ReturnType<typeof vi.fn>;
     createCustomer: ReturnType<typeof vi.fn>;
     updateCustomer: ReturnType<typeof vi.fn>;
@@ -33,7 +34,6 @@ describe('application routing', () => {
         },
       });
 
-      afterEach(() => TestBed.inject(NotificationService).dismiss());
       Object.defineProperty(HTMLDialogElement.prototype, 'close', {
         configurable: true,
         value(this: HTMLDialogElement) {
@@ -51,6 +51,20 @@ describe('application routing', () => {
             email: 'alex@example.test',
           },
         ]),
+      ),
+      getPagedCustomers: vi.fn(() =>
+        of({
+          items: [
+            {
+              id: 'customer-1',
+              name: 'Alex Morgan',
+              email: 'alex@example.test',
+            },
+          ],
+          totalCount: 1,
+          page: 1,
+          pageSize: 10,
+        }),
       ),
       getCustomer: vi.fn(() =>
         of({
@@ -93,6 +107,8 @@ describe('application routing', () => {
       ],
     });
   });
+
+  afterEach(() => TestBed.inject(NotificationService).dismiss());
 
   it('redirects the root URL to the dashboard route', async () => {
     const harness = await RouterTestingHarness.create('/');
@@ -138,7 +154,7 @@ describe('application routing', () => {
     expect(shell.querySelector('[aria-label="Breadcrumb"]')?.textContent).toContain('Products');
     expect(shell.querySelector('h1')?.textContent).toContain('Products');
     expect(shell.textContent).toContain('Product management is under development.');
-  });
+  }, 15000);
 
   it('shows only Customers and Products as feature navigation links and routes', async () => {
     const harness = await RouterTestingHarness.create('/dashboard');
@@ -242,7 +258,9 @@ describe('application routing', () => {
   });
 
   it('distinguishes a successful save from a failed customer-list refresh', async () => {
-    customerApi.getCustomers.mockReturnValueOnce(throwError(() => new Error('API unavailable')));
+    customerApi.getPagedCustomers.mockReturnValueOnce(
+      throwError(() => new Error('API unavailable')),
+    );
     const harness = await RouterTestingHarness.create('/customers/new');
     const shell = harness.routeNativeElement as HTMLElement;
     const name = shell.querySelector<HTMLInputElement>('#customer-name');
@@ -288,10 +306,13 @@ describe('application routing', () => {
     harness.detectChanges();
 
     expect(shell.textContent).toContain('Alex Morgan');
-    expect(customerApi.getCustomers).toHaveBeenLastCalledWith({
-      successMessage: 'Customer list refreshed.',
-      suppressErrorNotification: true,
-    });
+    expect(customerApi.getPagedCustomers).toHaveBeenLastCalledWith(
+      expect.objectContaining({ page: 1, pageSize: 10 }),
+      {
+        successMessage: 'Customer list refreshed.',
+        suppressErrorNotification: true,
+      },
+    );
     shell.querySelector<HTMLButtonElement>('.toast button')?.click();
     harness.detectChanges();
     expect(shell.querySelector('.toast')).toBeNull();

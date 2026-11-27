@@ -2,7 +2,7 @@
   @if (deleteError(); as message) {
     <div class="operation-error" role="alert">
       <p>{{ message }}</p>
-      <button class="secondary-button" type="button" (click)="loadCustomers(true)">
+      <button class="secondary-button" type="button" (click)="loadPagedCustomers(true)">
         Refresh list
       </button>
     </div>
@@ -14,57 +14,187 @@
     } @else if (state.status === 'error') {
       <div class="state-message error-state" role="alert">
         <p>{{ state.message }}</p>
-        <button class="secondary-button" type="button" (click)="loadCustomers(true)">Retry</button>
+        <button class="secondary-button" type="button" (click)="loadPagedCustomers(true)">Retry</button>
       </div>
-    } @else if (state.data.length === 0) {
-      <p class="state-message" role="status">No customers found. Add a customer to get started.</p>
     } @else {
-      <div class="table-toolbar" role="group" aria-label="Customer actions">
+      <div class="table-toolbar" role="group" aria-label="Customer grid controls">
         <p aria-live="polite">
-          {{ selectedCount() }} selected of {{ state.data.length }} customers
+          {{ selectedCount() }} selected · {{ totalRecords() }} matching customers
         </p>
       </div>
 
-      <div class="table-scroll">
-        <table>
-          <caption class="visually-hidden">
-            Customer names and email addresses
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col" class="selection-column">
-                <input
-                  type="checkbox"
-                  aria-label="Select all customers"
-                  [checked]="allSelected()"
-                  [indeterminate]="selectedCount() > 0 && !allSelected()"
-                  (change)="onSelectAllChange($event)"
-                />
-              </th>
-              <th scope="col">Name</th>
-              <th scope="col">Email</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (customer of state.data; track customer.id) {
-              <tr [class.selected-row]="isSelected(customer.id)">
-                <td class="selection-column">
-                  <input
-                    type="checkbox"
-                    [attr.aria-label]="'Select ' + customer.name"
-                    [checked]="isSelected(customer.id)"
-                    (change)="onCustomerSelectionChange(customer.id, $event)"
-                  />
-                </td>
-                <th scope="row">{{ customer.name }}</th>
-                <td>
-                  <a [href]="'mailto:' + customer.email">{{ customer.email }}</a>
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
+      <p-table
+        class="customer-grid"
+        [value]="state.data"
+        [lazy]="true"
+        [lazyLoadOnInit]="false"
+        [paginator]="true"
+        [rows]="pageSize()"
+        [first]="(page() - 1) * pageSize()"
+        [totalRecords]="totalRecords()"
+        [rowsPerPageOptions]="[10, 25, 50]"
+        [showCurrentPageReport]="true"
+        currentPageReportTemplate="Showing {first} to {last} of {totalRecords} customers"
+        [scrollable]="true"
+        scrollHeight="clamp(280px, 58vh, 600px)"
+        [tableStyle]="{ 'min-width': '1450px' }"
+        (onLazyLoad)="onLazyLoad($event)"
+      >
+        <ng-template #header>
+          <tr>
+            <th scope="col" class="selection-column">
+              <input
+                type="checkbox"
+                aria-label="Select all customers on this page"
+                [checked]="allSelected()"
+                [indeterminate]="selectedCount() > 0 && !allSelected()"
+                (change)="onSelectAllChange($event)"
+              />
+            </th>
+            <th scope="col" pSortableColumn="name">
+              <div class="column-header"><span>Name</span><p-sort-icon field="name" /></div>
+              <p-column-filter
+                field="name"
+                type="text"
+                display="menu"
+                matchMode="contains"
+                [showOperator]="false"
+                [showAddButton]="false"
+              />
+            </th>
+            <th scope="col" pSortableColumn="email">
+              <div class="column-header"><span>Email</span><p-sort-icon field="email" /></div>
+              <p-column-filter
+                field="email"
+                type="text"
+                display="menu"
+                matchMode="contains"
+                [showOperator]="false"
+                [showAddButton]="false"
+              />
+            </th>
+            <th scope="col" pSortableColumn="phone">
+              <div class="column-header"><span>Phone</span><p-sort-icon field="phone" /></div>
+              <p-column-filter
+                field="phone"
+                type="text"
+                display="menu"
+                matchMode="contains"
+                [showOperator]="false"
+                [showAddButton]="false"
+              />
+            </th>
+            <th scope="col" pSortableColumn="company">
+              <div class="column-header"><span>Company</span><p-sort-icon field="company" /></div>
+              <p-column-filter
+                field="company"
+                type="text"
+                display="menu"
+                matchMode="contains"
+                [showOperator]="false"
+                [showAddButton]="false"
+              />
+            </th>
+            <th scope="col" pSortableColumn="jobTitle">
+              <div class="column-header"><span>Job title</span><p-sort-icon field="jobTitle" /></div>
+              <p-column-filter
+                field="jobTitle"
+                type="text"
+                display="menu"
+                matchMode="contains"
+                [showOperator]="false"
+                [showAddButton]="false"
+              />
+            </th>
+            <th scope="col" pSortableColumn="addressLine">
+              <div class="column-header"><span>Address line</span><p-sort-icon field="addressLine" /></div>
+              <p-column-filter
+                field="addressLine"
+                type="text"
+                display="menu"
+                matchMode="contains"
+                [showOperator]="false"
+                [showAddButton]="false"
+              />
+            </th>
+            <th scope="col" pSortableColumn="city">
+              <div class="column-header"><span>City</span><p-sort-icon field="city" /></div>
+              <p-column-filter
+                field="city"
+                type="text"
+                display="menu"
+                matchMode="contains"
+                [showOperator]="false"
+                [showAddButton]="false"
+              />
+            </th>
+            <th scope="col" pSortableColumn="stateOrProvince">
+              <div class="column-header"><span>State/province</span><p-sort-icon field="stateOrProvince" /></div>
+              <p-column-filter
+                field="stateOrProvince"
+                type="text"
+                display="menu"
+                matchMode="contains"
+                [showOperator]="false"
+                [showAddButton]="false"
+              />
+            </th>
+            <th scope="col" pSortableColumn="postalCode">
+              <div class="column-header"><span>Postal code</span><p-sort-icon field="postalCode" /></div>
+              <p-column-filter
+                field="postalCode"
+                type="text"
+                display="menu"
+                matchMode="contains"
+                [showOperator]="false"
+                [showAddButton]="false"
+              />
+            </th>
+            <th scope="col" pSortableColumn="country">
+              <div class="column-header"><span>Country</span><p-sort-icon field="country" /></div>
+              <p-column-filter
+                field="country"
+                type="text"
+                display="menu"
+                matchMode="contains"
+                [showOperator]="false"
+                [showAddButton]="false"
+              />
+            </th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-customer>
+          <tr [class.selected-row]="isSelected(customer.id)">
+            <td class="selection-column">
+              <input
+                type="checkbox"
+                [attr.aria-label]="'Select ' + customer.name"
+                [checked]="isSelected(customer.id)"
+                (change)="onCustomerSelectionChange(customer.id, $event)"
+              />
+            </td>
+            <td>{{ customer.name }}</td>
+            <td><a [href]="'mailto:' + customer.email">{{ customer.email }}</a></td>
+            <td>{{ customer.phone ?? '—' }}</td>
+            <td>{{ customer.company ?? '—' }}</td>
+            <td>{{ customer.jobTitle ?? '—' }}</td>
+            <td>{{ customer.addressLine ?? '—' }}</td>
+            <td>{{ customer.city ?? '—' }}</td>
+            <td>{{ customer.stateOrProvince ?? '—' }}</td>
+            <td>{{ customer.postalCode ?? '—' }}</td>
+            <td>{{ customer.country ?? '—' }}</td>
+          </tr>
+        </ng-template>
+        <ng-template #emptymessage>
+          <tr>
+            <td [attr.colspan]="11">
+              <p class="state-message" role="status">
+                No customers match the active filters.
+              </p>
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
     }
   }
 </section>

@@ -280,13 +280,26 @@ Replace the separate breadcrumb row with a reusable sticky page-context bar dire
 
 ## Out Of Scope
 
-- Search, pagination, sorting, or filtering.
+- Search, pagination, sorting, or filtering (superseded by Issue #12).
 - Persistent customer storage, database changes, migrations, or cross-restart retention.
 - Authentication, authorization, production exposure, or deployment changes.
 - Customer fields or business rules beyond name and email.
 - Email uniqueness enforcement.
 - Changes to dashboard behavior beyond switching to focused resource services.
 - A quantified performance, uptime, or scalability target.
+
+## Issue #12 Superseding Amendment
+
+**Status:** Approved by the user on 2026-11-27, aligned with the approved Issue #12 specification package.
+
+Issue #12 supersedes the following Issue #11 statements:
+
+- FR-001 remains applicable, but the Customer grid now represents the expanded ten-field profile.
+- FR-007 remains applicable, but the exact seed count becomes 250 rather than 20.
+- NFR-005 no longer excludes search, pagination, sorting, or filtering.
+- The Customer API and grid add server-side paging/filtering/sorting and preserve unpaged collection calls for existing dashboard consumers.
+- The eight fields added by Issue #12 are optional; omitted or blank values normalize to `null`.
+- The existing CRUD, action bar, confirmation, toast, breadcrumb, floating-bar, and sidebar behavior remains unchanged.
 
 ## Approved Follow-up Layout Amendment
 

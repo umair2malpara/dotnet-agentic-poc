@@ -56,6 +56,8 @@ h2 {
 
 .record-list {
   display: grid;
+  max-height: clamp(280px, 34vh, 420px);
+  overflow-y: auto;
 }
 
 .record-row {

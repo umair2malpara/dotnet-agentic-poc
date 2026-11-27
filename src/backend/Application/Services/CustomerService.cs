@@ -10,6 +10,11 @@ public sealed class CustomerService(
         CancellationToken cancellationToken) =>
         customerRepository.GetAllAsync(cancellationToken);
 
+    public Task<PagedCustomerResult> QueryAsync(
+        CustomerGridQuery query,
+        CancellationToken cancellationToken) =>
+        customerRepository.QueryAsync(query, cancellationToken);
+
     public Task<Customer?> GetByIdAsync(
         Guid id,
         CancellationToken cancellationToken) =>

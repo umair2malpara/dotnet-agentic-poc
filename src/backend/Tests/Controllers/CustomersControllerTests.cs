@@ -2,7 +2,6 @@ using DotnetAgenticPoc.Api.Contracts;
 using DotnetAgenticPoc.Api.Contracts.Customers;
 using DotnetAgenticPoc.Api.Controllers;
 using DotnetAgenticPoc.Application.Services;
-using DotnetAgenticPoc.Domain.Models;
 using DotnetAgenticPoc.Infrastructure.Repositories;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -17,7 +16,7 @@ public sealed class CustomersControllerTests
     {
         var repository = new InMemoryCustomerRepository();
         var controller = new CustomersController(new CustomerService(repository));
-        var customer = new Customer
+        var customer = new CustomerWriteRequest
         {
             Name = "  New Customer  ",
             Email = "  new.customer@example.test  "
@@ -25,7 +24,7 @@ public sealed class CustomersControllerTests
 
         var result = await controller.Create(customer, CancellationToken.None);
         var created = Assert.IsType<CreatedAtActionResult>(result.Result);
-        var savedCustomer = Assert.IsType<ApiResponse<Customer>>(created.Value).Data!;
+        var savedCustomer = Assert.IsType<ApiResponse<CustomerResponse>>(created.Value).Data!;
 
         Assert.Equal("New Customer", savedCustomer.Name);
         Assert.Equal("new.customer@example.test", savedCustomer.Email);
@@ -39,9 +38,196 @@ public sealed class CustomersControllerTests
 
         var result = await controller.GetAll(CancellationToken.None);
         var success = Assert.IsType<OkObjectResult>(result.Result);
-        var response = Assert.IsType<ApiResponse<IReadOnlyCollection<Customer>>>(success.Value);
+        var response = Assert.IsType<ApiResponse<object>>(success.Value);
+        var customers = Assert.IsAssignableFrom<IReadOnlyCollection<CustomerResponse>>(response.Data);
 
-        Assert.NotEmpty(response.Data!);
+        Assert.NotEmpty(customers);
+    }
+
+    [Fact]
+    public async Task GetAll_WhenGridParametersAreSupplied_ReturnsPagedResponse()
+    {
+        var controller = new CustomersController(
+            new CustomerService(new InMemoryCustomerRepository()));
+
+        var result = await controller.GetAll(
+            CancellationToken.None,
+            page: 1,
+            pageSize: 10,
+            sortField: "name",
+            sortDirection: "asc");
+        var success = Assert.IsType<OkObjectResult>(result.Result);
+        var response = Assert.IsType<ApiResponse<object>>(success.Value);
+        var paged = Assert.IsType<PagedCustomerResponse>(response.Data);
+
+        Assert.Equal(10, paged.Items.Count);
+        Assert.Equal(250, paged.TotalCount);
+        Assert.Equal(1, paged.Page);
+    }
+
+    [Theory]
+    [InlineData("notContains", "alex")]
+    [InlineData("notEquals", "Alex")]
+    public async Task GetAll_AcceptsNegativeTextFilterOperators(
+        string filterOperator,
+        string filterValue)
+    {
+        var controller = new CustomersController(
+            new CustomerService(new InMemoryCustomerRepository()));
+
+        var result = await controller.GetAll(
+            CancellationToken.None,
+            page: 1,
+            pageSize: 50,
+            filterField: ["name"],
+            filterOperator: [filterOperator],
+            filterValue: [filterValue]);
+        var success = Assert.IsType<OkObjectResult>(result.Result);
+        var response = Assert.IsType<ApiResponse<object>>(success.Value);
+        var paged = Assert.IsType<PagedCustomerResponse>(response.Data);
+
+        if (filterOperator == "notContains")
+        {
+            Assert.DoesNotContain(
+                paged.Items,
+                customer => customer.Name.Contains(
+                    filterValue,
+                    StringComparison.OrdinalIgnoreCase));
+        }
+        else
+        {
+            Assert.Contains(paged.Items, customer => customer.Name == "Alex Morgan");
+        }
+    }
+
+    [Theory]
+    [InlineData(0, 10)]
+    [InlineData(1, 15)]
+    public async Task GetAll_WhenGridPaginationIsInvalid_ReturnsValidationProblem(
+        int page,
+        int pageSize)
+    {
+        var controller = new CustomersController(
+            new CustomerService(new InMemoryCustomerRepository()));
+
+        var result = await controller.GetAll(
+            CancellationToken.None,
+            page,
+            pageSize);
+
+        var validationProblem = Assert.IsType<ObjectResult>(result.Result);
+        Assert.Equal(StatusCodes.Status400BadRequest, validationProblem.StatusCode);
+        Assert.IsType<ValidationProblemDetails>(validationProblem.Value);
+    }
+
+    [Fact]
+    public async Task GetAll_WhenFilterFieldIsNumeric_ReturnsValidationProblem()
+    {
+        var controller = new CustomersController(
+            new CustomerService(new InMemoryCustomerRepository()));
+
+        var result = await controller.GetAll(
+            CancellationToken.None,
+            page: 1,
+            pageSize: 10,
+            filterField: ["7"],
+            filterOperator: ["contains"],
+            filterValue: [""]);
+
+        var validationProblem = Assert.IsType<ObjectResult>(result.Result);
+        Assert.Equal(StatusCodes.Status400BadRequest, validationProblem.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("unsupported")]
+    [InlineData("7")]
+    public async Task GetAll_WhenFilterFieldIsInvalid_ReturnsValidationProblem(
+        string field)
+    {
+        var controller = new CustomersController(
+            new CustomerService(new InMemoryCustomerRepository()));
+
+        var result = await controller.GetAll(
+            CancellationToken.None,
+            page: 1,
+            pageSize: 10,
+            filterField: [field],
+            filterOperator: ["contains"],
+            filterValue: [""]);
+
+        var validationProblem = Assert.IsType<ObjectResult>(result.Result);
+        Assert.Equal(StatusCodes.Status400BadRequest, validationProblem.StatusCode);
+    }
+
+    [Fact]
+    public async Task GetAll_WhenFilterOperatorIsInvalid_ReturnsValidationProblem()
+    {
+        var controller = new CustomersController(
+            new CustomerService(new InMemoryCustomerRepository()));
+
+        var result = await controller.GetAll(
+            CancellationToken.None,
+            page: 1,
+            pageSize: 10,
+            filterField: ["name"],
+            filterOperator: ["unsupported"],
+            filterValue: [""]);
+
+        var validationProblem = Assert.IsType<ObjectResult>(result.Result);
+        Assert.Equal(StatusCodes.Status400BadRequest, validationProblem.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("Phone", 31)]
+    [InlineData("Company", 121)]
+    [InlineData("JobTitle", 121)]
+    [InlineData("AddressLine", 251)]
+    [InlineData("City", 101)]
+    [InlineData("StateOrProvince", 101)]
+    [InlineData("PostalCode", 21)]
+    [InlineData("Country", 101)]
+    public async Task Create_WhenOptionalFieldExceedsLimit_ReturnsValidationProblem(
+        string field,
+        int length)
+    {
+        var controller = new CustomersController(
+            new CustomerService(new InMemoryCustomerRepository()));
+        var customer = new CustomerWriteRequest
+        {
+            Name = "Valid Customer",
+            Email = "valid@example.test"
+        };
+
+        typeof(CustomerWriteRequest).GetProperty(field)?.SetValue(
+            customer,
+            new string('x', length));
+
+        var result = await controller.Create(customer, CancellationToken.None);
+        var validationProblem = Assert.IsType<ObjectResult>(result.Result);
+        Assert.Equal(StatusCodes.Status400BadRequest, validationProblem.StatusCode);
+    }
+
+    [Fact]
+    public async Task Create_WhenOptionalFieldsAreBlank_NormalizesThemToNull()
+    {
+        var repository = new InMemoryCustomerRepository();
+        var controller = new CustomersController(new CustomerService(repository));
+        var customer = new CustomerWriteRequest
+        {
+            Name = "Valid Customer",
+            Email = "valid@example.test",
+            Phone = " ",
+            Company = "\t",
+            Country = ""
+        };
+
+        var result = await controller.Create(customer, CancellationToken.None);
+        var created = Assert.IsType<CreatedAtActionResult>(result.Result);
+        var saved = Assert.IsType<ApiResponse<CustomerResponse>>(created.Value).Data!;
+
+        Assert.Null(saved.Phone);
+        Assert.Null(saved.Company);
+        Assert.Null(saved.Country);
     }
 
     [Fact]
@@ -53,7 +239,11 @@ public sealed class CustomersControllerTests
 
         var result = await controller.Update(
             existing.Id,
-            new Customer { Name = "Updated Customer", Email = "updated@example.test" },
+            new CustomerWriteRequest
+            {
+                Name = "Updated Customer",
+                Email = "updated@example.test"
+            },
             CancellationToken.None);
         var success = Assert.IsType<OkObjectResult>(result);
 
@@ -91,7 +281,7 @@ public sealed class CustomersControllerTests
     {
         var repository = new InMemoryCustomerRepository();
         var controller = new CustomersController(new CustomerService(repository));
-        var customer = new Customer
+        var customer = new CustomerWriteRequest
         {
             Name = "Another Customer",
             Email = "alex.morgan@example.test"
@@ -124,7 +314,7 @@ public sealed class CustomersControllerTests
             new CustomerService(new InMemoryCustomerRepository()));
 
         var result = await controller.Create(
-            new Customer { Name = name, Email = email },
+            new CustomerWriteRequest { Name = name, Email = email },
             CancellationToken.None);
 
         var validationProblem = Assert.IsType<ObjectResult>(result.Result);
@@ -142,7 +332,7 @@ public sealed class CustomersControllerTests
             new CustomerService(new InMemoryCustomerRepository()));
 
         var result = await controller.Create(
-            new Customer { Name = "Valid Customer", Email = email },
+            new CustomerWriteRequest { Name = "Valid Customer", Email = email },
             CancellationToken.None);
 
         Assert.IsType<CreatedAtActionResult>(result.Result);
@@ -157,7 +347,7 @@ public sealed class CustomersControllerTests
 
         var result = await controller.Update(
             existing.Id,
-            new Customer { Name = "Changed", Email = "invalid" },
+            new CustomerWriteRequest { Name = "Changed", Email = "invalid" },
             CancellationToken.None);
         var validationProblem = Assert.IsType<ObjectResult>(result);
 
