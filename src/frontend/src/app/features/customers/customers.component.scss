@@ -42,6 +42,141 @@
   font-size: 14px;
 }
 
+.field-filters {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(180px, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.field-filter {
+  display: grid;
+  min-width: 180px;
+  gap: 5px;
+  color: #526178;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.field-filter select,
+.field-filter input {
+  min-height: 36px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  padding: 6px 8px;
+  background: #fff;
+  color: #26364f;
+  font: inherit;
+}
+
+.column-header {
+  display: flex;
+  min-width: 120px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+:host ::ng-deep .customer-grid {
+  border: 1px solid #dfe5ee;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(26, 44, 76, 0.06);
+}
+
+:host ::ng-deep .customer-grid .p-datatable-header,
+:host ::ng-deep .customer-grid .p-datatable-thead > tr > th {
+  background: #f7f9fc;
+}
+
+:host ::ng-deep .customer-grid .p-datatable-thead > tr > th {
+  border-bottom: 1px solid #dfe5ee;
+  border-right: 1px solid #edf0f4;
+  color: #526178;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 12px 10px;
+  vertical-align: top;
+}
+
+:host ::ng-deep .customer-grid .p-datatable-column-filter-button {
+  display: inline-flex;
+  width: 30px;
+  height: 30px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: #526178;
+  cursor: pointer;
+}
+
+:host ::ng-deep .customer-grid .p-datatable-column-filter-button:hover {
+  border-color: #dfe5ee;
+  background: #edf2f8;
+  color: #3156a6;
+}
+
+:host ::ng-deep .customer-grid .p-datatable-tbody > tr > td {
+  border-bottom: 1px solid #edf0f4;
+  border-right: 1px solid #f4f6f8;
+  color: #26364f;
+  font-size: 13px;
+  padding: 12px 10px;
+}
+
+:host ::ng-deep .customer-grid .p-datatable-tbody > tr:hover {
+  background: #f8fafc;
+}
+
+:host ::ng-deep .customer-grid .p-paginator {
+  min-height: 64px;
+  border: 0;
+  border-top: 1px solid #e8edf3;
+  background: #fff;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 10px 14px;
+}
+
+:host ::ng-deep .customer-grid .p-paginator-page {
+  min-width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  font-weight: 700;
+}
+
+:host ::ng-deep .customer-grid .p-paginator-page.p-paginator-page-selected {
+  background: #3156a6;
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(49, 86, 166, 0.22);
+}
+
+:host ::ng-deep .customer-grid .p-paginator-current {
+  order: -1;
+  margin-right: auto;
+  color: #586477;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+:host ::ng-deep .customer-grid .p-paginator-rpp-dropdown {
+  width: 84px;
+  min-width: 84px;
+  min-height: 40px;
+  flex: 0 0 84px;
+}
+
+:host ::ng-deep .customer-grid .p-paginator-rpp-dropdown .p-select-label {
+  min-width: 0;
+  padding: 8px 10px;
+  text-overflow: clip;
+}
+
 .table-scroll {
   overflow-x: auto;
   border: 1px solid #dfe5ee;

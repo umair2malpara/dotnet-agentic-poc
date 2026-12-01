@@ -47,6 +47,27 @@
             <p id="customer-email-error" class="field-error">Enter a valid email address.</p>
           }
         </div>
+
+        @for (field of [
+          { control: 'phone', label: 'Phone', max: 30, id: 'customer-phone' },
+          { control: 'company', label: 'Company', max: 120, id: 'customer-company' },
+          { control: 'jobTitle', label: 'Job title', max: 120, id: 'customer-job-title' },
+          { control: 'addressLine', label: 'Address line', max: 250, id: 'customer-address-line' },
+          { control: 'city', label: 'City', max: 100, id: 'customer-city' },
+          { control: 'stateOrProvince', label: 'State/province', max: 100, id: 'customer-state' },
+          { control: 'postalCode', label: 'Postal code', max: 20, id: 'customer-postal-code' },
+          { control: 'country', label: 'Country', max: 100, id: 'customer-country' }
+        ]; track field.control) {
+          <div class="form-field">
+            <label [for]="field.id">{{ field.label }}</label>
+            <input
+              [id]="field.id"
+              type="text"
+              [formControlName]="field.control"
+              [attr.maxlength]="field.max"
+            />
+          </div>
+        }
       </form>
     } @else {
       <a class="secondary-button return-link" routerLink="/customers">Return to customers</a>

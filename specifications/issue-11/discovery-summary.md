@@ -44,3 +44,15 @@ The Customers page is currently a placeholder. The customer controller already e
 ## Shared Understanding
 
 Complete. The user confirmed the requirements, including atomic all-or-nothing deletion, stale-ID failure with no deletions, checkbox selection, WCAG 2.2 AA, API-side validation, and in-memory demo behavior. No unresolved discovery questions remain.
+
+## Issue #12 Superseding Amendment
+
+**Status:** Approved by the user on 2026-11-27, aligned with the approved Issue #12 specification package.
+
+Issue #12 supersedes the Issue #11 search/pagination exclusion and approximate 20–25 seed requirement:
+
+- The seed becomes exactly 250 deterministic fictional customers.
+- The Customer grid becomes server-driven for pagination, filtering, and Name/Email sorting.
+- The customer profile expands with eight optional fields.
+- Unpaged customer collection calls remain available for dashboard compatibility.
+- Existing Issue #11 CRUD, selection, action-bar, confirmation, toast, breadcrumb, and navigation behavior remains in effect.

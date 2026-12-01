@@ -35,6 +35,14 @@ export class CustomerFormComponent {
   protected readonly form = this.formBuilder.group({
     name: ['', [Validators.required, Validators.pattern(/\S/)]],
     email: ['', [Validators.required, customerEmailValidator]],
+    phone: ['', [Validators.maxLength(30)]],
+    company: ['', [Validators.maxLength(120)]],
+    jobTitle: ['', [Validators.maxLength(120)]],
+    addressLine: ['', [Validators.maxLength(250)]],
+    city: ['', [Validators.maxLength(100)]],
+    stateOrProvince: ['', [Validators.maxLength(100)]],
+    postalCode: ['', [Validators.maxLength(20)]],
+    country: ['', [Validators.maxLength(100)]],
   });
 
   constructor() {
@@ -69,7 +77,18 @@ export class CustomerFormComponent {
     this.errorMessage.set(null);
     this.api.getCustomer(id, { suppressErrorNotification: true }).subscribe({
       next: (customer) => {
-        this.form.setValue({ name: customer.name, email: customer.email });
+        this.form.setValue({
+          name: customer.name,
+          email: customer.email,
+          phone: customer.phone ?? '',
+          company: customer.company ?? '',
+          jobTitle: customer.jobTitle ?? '',
+          addressLine: customer.addressLine ?? '',
+          city: customer.city ?? '',
+          stateOrProvince: customer.stateOrProvince ?? '',
+          postalCode: customer.postalCode ?? '',
+          country: customer.country ?? '',
+        });
         this.customerLoaded.set(true);
         this.loading.set(false);
       },
@@ -95,6 +114,22 @@ export class CustomerFormComponent {
       name: this.form.controls.name.value.trim(),
       email: this.form.controls.email.value.trim(),
     };
+    const phone = this.normalizeOptional(this.form.controls.phone.value);
+    const company = this.normalizeOptional(this.form.controls.company.value);
+    const jobTitle = this.normalizeOptional(this.form.controls.jobTitle.value);
+    const addressLine = this.normalizeOptional(this.form.controls.addressLine.value);
+    const city = this.normalizeOptional(this.form.controls.city.value);
+    const stateOrProvince = this.normalizeOptional(this.form.controls.stateOrProvince.value);
+    const postalCode = this.normalizeOptional(this.form.controls.postalCode.value);
+    const country = this.normalizeOptional(this.form.controls.country.value);
+    if (phone !== null) customer.phone = phone;
+    if (company !== null) customer.company = company;
+    if (jobTitle !== null) customer.jobTitle = jobTitle;
+    if (addressLine !== null) customer.addressLine = addressLine;
+    if (city !== null) customer.city = city;
+    if (stateOrProvince !== null) customer.stateOrProvince = stateOrProvince;
+    if (postalCode !== null) customer.postalCode = postalCode;
+    if (country !== null) customer.country = country;
     this.errorMessage.set(null);
     this.submitting.set(true);
 
@@ -149,7 +184,18 @@ export class CustomerFormComponent {
 
     if (!shouldReturn) {
       if (!this.editMode) {
-        this.form.reset({ name: '', email: '' });
+        this.form.reset({
+          name: '',
+          email: '',
+          phone: '',
+          company: '',
+          jobTitle: '',
+          addressLine: '',
+          city: '',
+          stateOrProvince: '',
+          postalCode: '',
+          country: '',
+        });
       }
       return;
     }
@@ -171,5 +217,10 @@ export class CustomerFormComponent {
         `${successMessage} The customer list could not be opened. Please use the Customers navigation link.`,
       );
     }
+  }
+
+  private normalizeOptional(value: string): string | null {
+    const trimmed = value.trim();
+    return trimmed.length === 0 ? null : trimmed;
   }
 }

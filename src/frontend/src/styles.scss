@@ -37,3 +37,149 @@ button,
 a {
   -webkit-tap-highlight-color: transparent;
 }
+
+.p-datatable-filter-overlay.p-component {
+  position: absolute;
+  z-index: 20;
+  width: min(280px, calc(100vw - 32px));
+  min-width: 240px;
+  padding: 14px;
+  border: 1px solid #dfe5ee;
+  border-radius: 10px;
+  background: #fff;
+  color: #26364f;
+  box-shadow: 0 10px 28px rgba(26, 44, 76, 0.18);
+}
+
+.p-datatable-filter-rule-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.p-datatable-filter-rule {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.p-select-overlay.p-component {
+  max-width: min(320px, calc(100vw - 24px));
+  padding: 6px;
+  border: 1px solid #dfe5ee;
+  border-radius: 9px;
+  background: #fff;
+  color: #26364f;
+  box-shadow: 0 8px 24px rgba(26, 44, 76, 0.16);
+}
+
+.p-select-overlay .p-select-list-container {
+  max-height: min(240px, calc(100vh - 32px)) !important;
+}
+
+.p-select-overlay .p-select-list {
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.p-select-overlay .p-select-option {
+  display: flex;
+  min-height: 36px;
+  align-items: center;
+  border-radius: 6px;
+  padding: 8px 10px;
+  color: #26364f;
+  font-size: 14px;
+  line-height: 1.35;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.p-select-overlay .p-select-option:not(.p-disabled):hover,
+.p-select-overlay .p-select-option.p-focus {
+  background: #edf2f8;
+  color: #233554;
+}
+
+.p-select-overlay .p-select-option.p-select-option-selected {
+  background: #eaf0fb;
+  color: #3156a6;
+  font-weight: 650;
+}
+
+.p-datatable-filter-overlay .p-select {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 38px;
+  align-items: center;
+  justify-content: space-between;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  background: #fff;
+  color: #26364f;
+  cursor: pointer;
+}
+
+.p-datatable-filter-overlay .p-select-label {
+  min-width: 0;
+  overflow: hidden;
+  flex: 1;
+  padding: 8px 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.p-datatable-filter-overlay .p-select-dropdown {
+  display: flex;
+  width: 34px;
+  flex: 0 0 34px;
+  align-items: center;
+  justify-content: center;
+}
+
+.p-datatable-filter-overlay .p-inputtext {
+  display: block;
+  width: 100%;
+  min-height: 38px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  padding: 8px 10px;
+  background: #fff;
+  color: #26364f;
+  font: inherit;
+}
+
+.p-datatable-filter-overlay .p-inputtext:focus,
+.p-datatable-filter-overlay .p-select:focus-within {
+  border-color: #3156a6;
+  outline: 2px solid rgba(49, 86, 166, 0.18);
+  outline-offset: 1px;
+}
+
+.p-datatable-filter-buttonbar {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.p-datatable-filter-buttonbar > button {
+  min-height: 36px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  padding: 7px 12px;
+  background: #fff;
+  color: #26364f;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.p-datatable-filter-buttonbar > button:last-child {
+  border-color: #3156a6;
+  background: #3156a6;
+  color: #fff;
+}

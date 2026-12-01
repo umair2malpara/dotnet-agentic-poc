@@ -1,11 +1,18 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, OnDestroy, signal } from '@angular/core';
 import { Router } from '@angular/router';
+import { debounceTime, Subject, Subscription } from 'rxjs';
 import { Customer } from '../../core/models/customer.model';
 import { ConfirmationService } from '../../core/services/confirmation.service';
 import { DatasetState } from '../../core/models/dataset-state.model';
 import { CustomerApiService } from '../../core/services/customer-api.service';
 import { NotificationService } from '../../core/services/notification.service';
+import {
+  CustomerFilter,
+  CustomerFilterField,
+  CustomerFilterOperator,
+} from '../../core/models/customer.model';
+import { ColumnFilter, SortIcon, TableLazyLoadEvent, TableModule } from 'primeng/table';
 import {
   ActionBarAction,
   ActionBarComponent,
@@ -13,11 +20,11 @@ import {
 
 @Component({
   selector: 'app-customers',
-  imports: [ActionBarComponent],
+  imports: [ActionBarComponent, TableModule, SortIcon, ColumnFilter],
   templateUrl: './customers.component.html',
   styleUrl: './customers.component.scss',
 })
-export class CustomersComponent {
+export class CustomersComponent implements OnDestroy {
   private readonly api = inject(CustomerApiService);
   private readonly confirmations = inject(ConfirmationService);
   private readonly router = inject(Router);
@@ -44,6 +51,17 @@ export class CustomersComponent {
   });
   protected readonly deleteInProgress = signal(false);
   protected readonly deleteError = signal<string | null>(null);
+  private gridRequestSubscription: Subscription | null = null;
+  private filterRequestSubscription: Subscription | null = null;
+  private readonly filterRequest = new Subject<void>();
+  private lastGridRequestKey: string | null = null;
+  protected readonly page = signal(1);
+  protected readonly pageSize = signal(10);
+  protected readonly totalRecords = signal(0);
+  protected readonly sortField = signal<CustomerFilterField>('name');
+  protected readonly sortDirection = signal<'asc' | 'desc'>('asc');
+  protected readonly activeFilters = signal<readonly CustomerFilter[]>([]);
+  private lastFilterKey: string | null = null;
 
   protected get actionBarActions(): readonly ActionBarAction[] {
     return [
@@ -73,20 +91,54 @@ export class CustomersComponent {
   }
 
   constructor() {
-    this.loadCustomers();
+    this.filterRequestSubscription = this.filterRequest
+      .pipe(debounceTime(300))
+      .subscribe(() => this.loadPagedCustomers());
+    this.loadPagedCustomers();
   }
 
-  protected loadCustomers(explicitRefresh = false): void {
-    this.customers.set({ status: 'loading' });
-    this.api
-      .getCustomers({
-        successMessage: explicitRefresh ? 'Customer list refreshed.' : undefined,
-        suppressErrorNotification: true,
-      })
+  ngOnDestroy(): void {
+    this.gridRequestSubscription?.unsubscribe();
+    this.filterRequestSubscription?.unsubscribe();
+    this.filterRequest.complete();
+  }
+
+  protected loadPagedCustomers(explicitRefresh = false): void {
+    const filters = this.getActiveFilters();
+    const requestKey = JSON.stringify({
+      page: this.page(),
+      pageSize: this.pageSize(),
+      sortField: this.sortField(),
+      sortDirection: this.sortDirection(),
+      filters,
+    });
+    if (!explicitRefresh && this.lastGridRequestKey === requestKey) {
+      return;
+    }
+    this.lastGridRequestKey = requestKey;
+
+    this.gridRequestSubscription?.unsubscribe();
+    const requestSubscription = this.api
+      .getPagedCustomers(
+        {
+          page: this.page(),
+          pageSize: this.pageSize(),
+          sortField: this.sortField(),
+          sortDirection: this.sortDirection(),
+          filters,
+        },
+        {
+          successMessage: explicitRefresh ? 'Customer list refreshed.' : undefined,
+          suppressErrorNotification: true,
+        },
+      )
       .subscribe({
-        next: (data) => {
-          this.customers.set({ status: 'success', data });
-          const availableIds = new Set(data.map((customer) => customer.id));
+        next: (result) => {
+          this.page.set(result.page);
+          this.pageSize.set(result.pageSize);
+          this.totalRecords.set(result.totalCount);
+          this.customers.set({ status: 'success', data: result.items });
+          const availableIds = new Set(result.items.map((customer) => customer.id));
           this.selectedIds.update(
             (selected) => new Set([...selected].filter((id) => availableIds.has(id))),
           );
@@ -112,6 +164,111 @@ export class CustomersComponent {
           }
         },
       });
+    this.gridRequestSubscription = requestSubscription;
+  }
+
+  private getActiveFilters(): CustomerFilter[] {
+    return [...this.activeFilters()];
+  }
+
+  protected onLazyLoad(event: TableLazyLoadEvent): void {
+    const pageSize = event.rows ?? 10;
+    const page = Math.floor((event.first ?? 0) / pageSize) + 1;
+
+    this.page.set(page);
+    this.pageSize.set(pageSize);
+    if (this.isCustomerFilterField(event.sortField)) {
+      this.sortField.set(event.sortField);
+    }
+    if (event.sortOrder === 1) {
+      this.sortDirection.set('asc');
+    } else if (event.sortOrder === -1) {
+      this.sortDirection.set('desc');
+    }
+
+    const filters = this.parseLazyFilters(event.filters);
+    const filterKey = JSON.stringify(filters);
+    const filterChanged = this.lastFilterKey !== filterKey;
+    this.lastFilterKey = filterKey;
+    this.activeFilters.set(filters);
+
+    if (filterChanged) {
+      this.page.set(1);
+      this.filterRequest.next();
+    } else {
+      this.loadPagedCustomers();
+    }
+  }
+
+  private isCustomerFilterField(value: unknown): value is CustomerFilterField {
+    return typeof value === 'string' &&
+      [
+        'name',
+        'email',
+        'phone',
+        'company',
+        'jobTitle',
+        'addressLine',
+        'city',
+        'stateOrProvince',
+        'postalCode',
+        'country',
+      ].includes(value);
+  }
+
+  private parseLazyFilters(
+    filters: unknown,
+  ): readonly CustomerFilter[] {
+    if (typeof filters !== 'object' || filters === null) {
+      return [];
+    }
+
+    const result: CustomerFilter[] = [];
+    for (const [field, metadata] of Object.entries(filters)) {
+      if (!this.isCustomerFilterField(field)) {
+        continue;
+      }
+      if (typeof metadata !== 'object' || metadata === null) {
+        continue;
+      }
+
+      const constraints = Array.isArray(metadata) ? metadata : [metadata];
+      for (const constraint of constraints) {
+        if (typeof constraint !== 'object' || constraint === null) {
+          continue;
+        }
+
+        const filterMetadata = constraint as { value?: unknown; matchMode?: unknown };
+        if (typeof filterMetadata.value !== 'string' ||
+            filterMetadata.value.trim().length === 0) {
+          continue;
+        }
+
+        const operator = this.parseFilterOperator(filterMetadata.matchMode);
+        if (operator === null) {
+          continue;
+        }
+
+        result.push({
+          field,
+          operator,
+          value: filterMetadata.value,
+        });
+      }
+    }
+    return result;
+  }
+
+  private parseFilterOperator(value: unknown): CustomerFilterOperator | null {
+    if (typeof value !== 'string') {
+      return 'contains';
+    }
+    if (value === 'contains' || value === 'notContains' ||
+        value === 'equals' || value === 'notEquals' ||
+        value === 'startsWith' || value === 'endsWith') {
+      return value;
+    }
+    return null;
   }
 
   protected isSelected(id: string): boolean {
@@ -196,16 +353,9 @@ export class CustomersComponent {
       })
       .subscribe({
         next: () => {
-          this.customers.update((current) =>
-            current.status === 'success'
-              ? {
-                  status: 'success',
-                  data: current.data.filter((customer) => !ids.includes(customer.id)),
-                }
-              : current,
-          );
           this.selectedIds.set(new Set());
           this.deleteInProgress.set(false);
+          this.loadPagedCustomers(true);
         },
         error: (error: unknown) => {
           const message =

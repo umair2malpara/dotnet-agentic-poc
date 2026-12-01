@@ -1,7 +1,9 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
+import { Table } from 'primeng/table';
 import { vi } from 'vitest';
 import { ConfirmationService } from '../../core/services/confirmation.service';
 import { CustomerApiService } from '../../core/services/customer-api.service';
@@ -15,6 +17,7 @@ describe('CustomersComponent', () => {
   ];
   let api: {
     getCustomers: ReturnType<typeof vi.fn>;
+    getPagedCustomers: ReturnType<typeof vi.fn>;
     deleteCustomers: ReturnType<typeof vi.fn>;
   };
   let confirmations: {
@@ -27,6 +30,14 @@ describe('CustomersComponent', () => {
     };
     api = {
       getCustomers: vi.fn(() => of(customers)),
+      getPagedCustomers: vi.fn(() =>
+        of({
+          items: customers,
+          totalCount: customers.length,
+          page: 1,
+          pageSize: 10,
+        }),
+      ),
       deleteCustomers: vi.fn(() => of(undefined)),
     };
     TestBed.configureTestingModule({
@@ -44,8 +55,10 @@ describe('CustomersComponent', () => {
     vi.restoreAllMocks();
   });
 
-  it('displays customer contact details and accessible selection controls', () => {
+  it('displays customer contact details and accessible selection controls', async () => {
     const fixture = TestBed.createComponent(CustomersComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
     fixture.detectChanges();
 
     const element = fixture.nativeElement as HTMLElement;
@@ -56,8 +69,97 @@ describe('CustomersComponent', () => {
     expect(element.querySelector('[aria-label="Select Alex Morgan"]')).not.toBeNull();
   });
 
-  it('enables Delete for any selection and Edit only for one selected row', () => {
+  it('renders filter and sort controls in every customer column', async () => {
     const fixture = TestBed.createComponent(CustomersComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelectorAll('p-column-filter')).toHaveLength(10);
+    expect(element.querySelectorAll('th[pSortableColumn]').length).toBeGreaterThanOrEqual(10);
+  });
+
+  it('applies a column filter from PrimeNG lazy filter metadata arrays', async () => {
+    const fixture = TestBed.createComponent(CustomersComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const table = fixture.debugElement.query(By.directive(Table)).injector.get(Table);
+    table.onLazyLoad.emit({
+      first: 0,
+      rows: 10,
+      filters: {
+        name: [{ value: 'Alex Morgan', matchMode: 'contains' }],
+      },
+    });
+
+    await vi.waitFor(() => {
+      expect(api.getPagedCustomers).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          filters: [{ field: 'name', operator: 'contains', value: 'Alex Morgan' }],
+        }),
+        expect.objectContaining({ suppressErrorNotification: true }),
+      );
+    });
+  });
+
+  it('passes negative text match modes through to the customer query', async () => {
+    const fixture = TestBed.createComponent(CustomersComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const table = fixture.debugElement.query(By.directive(Table)).injector.get(Table);
+    table.onLazyLoad.emit({
+      first: 0,
+      rows: 10,
+      filters: {
+        name: [{ value: 'alex', matchMode: 'notContains' }],
+      },
+    });
+
+    await vi.waitFor(() => {
+      expect(api.getPagedCustomers).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          filters: [{ field: 'name', operator: 'notContains', value: 'alex' }],
+        }),
+        expect.objectContaining({ suppressErrorNotification: true }),
+      );
+    });
+
+    table.onLazyLoad.emit({
+      first: 0,
+      rows: 10,
+      filters: {
+        name: [{ value: 'Alex Morgan', matchMode: 'notEquals' }],
+      },
+    });
+
+    await vi.waitFor(() => {
+      expect(api.getPagedCustomers).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          filters: [{ field: 'name', operator: 'notEquals', value: 'Alex Morgan' }],
+        }),
+        expect.objectContaining({ suppressErrorNotification: true }),
+      );
+    });
+  });
+
+  it('loads the first page once and does not refire it during table initialization', async () => {
+    const fixture = TestBed.createComponent(CustomersComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(api.getPagedCustomers).toHaveBeenCalledTimes(1);
+  });
+
+  it('enables Delete for any selection and Edit only for one selected row', async () => {
+    const fixture = TestBed.createComponent(CustomersComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
     const actions = element.querySelectorAll<HTMLButtonElement>(
@@ -84,8 +186,13 @@ describe('CustomersComponent', () => {
   it('requires modal confirmation and sends selected IDs in one delete request', async () => {
     const fixture = TestBed.createComponent(CustomersComponent);
     fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
     const checkboxes = element.querySelectorAll<HTMLInputElement>('tbody input[type="checkbox"]');
+    api.getPagedCustomers.mockReturnValueOnce(
+      of({ items: [], totalCount: 0, page: 1, pageSize: 10 }),
+    );
     checkboxes[0].click();
     checkboxes[1].click();
     fixture.detectChanges();
@@ -106,13 +213,15 @@ describe('CustomersComponent', () => {
       suppressErrorNotification: true,
     });
     expect(element.textContent).not.toContain('Alex Morgan');
-    expect(element.textContent).toContain('No customers found');
+    expect(element.textContent).toContain('No customers match the active filters');
     expect(TestBed.inject(NotificationService).notification()).toBeNull();
   });
 
   it('does not send a delete request when modal confirmation is cancelled', async () => {
     confirmations.confirm.mockResolvedValue(false);
     const fixture = TestBed.createComponent(CustomersComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
     element.querySelector<HTMLInputElement>('tbody input[type="checkbox"]')?.click();
@@ -127,6 +236,8 @@ describe('CustomersComponent', () => {
   it('keeps customer data and selection and shows an inline error when deletion fails', async () => {
     api.deleteCustomers.mockReturnValue(throwError(() => new Error('API unavailable')));
     const fixture = TestBed.createComponent(CustomersComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
     const checkbox = element.querySelector<HTMLInputElement>('tbody input[type="checkbox"]');
@@ -144,28 +255,37 @@ describe('CustomersComponent', () => {
     expect(TestBed.inject(NotificationService).notification()).toBeNull();
   });
 
-  it('offers retry when loading customers fails', () => {
-    api.getCustomers.mockReturnValueOnce(throwError(() => new Error('API unavailable')));
+  it('offers retry when loading customers fails', async () => {
+    api.getPagedCustomers.mockReturnValueOnce(throwError(() => new Error('API unavailable')));
     const fixture = TestBed.createComponent(CustomersComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain(
       'Unable to load customers',
     );
 
-    api.getCustomers.mockReturnValueOnce(of(customers));
+    api.getPagedCustomers.mockReturnValueOnce(
+      of({ items: customers, totalCount: customers.length, page: 1, pageSize: 10 }),
+    );
     fixture.nativeElement.querySelector('button')?.click();
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Alex Morgan');
-    expect(api.getCustomers).toHaveBeenLastCalledWith({
+    expect(api.getPagedCustomers).toHaveBeenLastCalledWith(
+      expect.objectContaining({ page: 1, pageSize: 10 }),
+      {
       successMessage: 'Customer list refreshed.',
       suppressErrorNotification: true,
-    });
+      },
+    );
   });
 
   it('explains stale IDs after an atomic delete fails without removing rows', async () => {
     api.deleteCustomers.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 404 })));
     const fixture = TestBed.createComponent(CustomersComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
     element.querySelector<HTMLInputElement>('tbody input[type="checkbox"]')?.click();
