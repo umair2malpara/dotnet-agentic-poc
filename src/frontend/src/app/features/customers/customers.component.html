@@ -33,6 +33,7 @@
         [first]="(page() - 1) * pageSize()"
         [totalRecords]="totalRecords()"
         [rowsPerPageOptions]="[10, 25, 50]"
+        paginatorDropdownAppendTo="body"
         [showCurrentPageReport]="true"
         currentPageReportTemplate="Showing {first} to {last} of {totalRecords} customers"
         [scrollable]="true"
