@@ -156,6 +156,98 @@ describe('CustomersComponent', () => {
     expect(api.getPagedCustomers).toHaveBeenCalledTimes(1);
   });
 
+  it('loads the selected page on the first page-number interaction', async () => {
+    api.getPagedCustomers.mockImplementation((query) =>
+      of({
+        items: customers,
+        totalCount: 30,
+        page: query.page,
+        pageSize: query.pageSize,
+      }),
+    );
+    const fixture = TestBed.createComponent(CustomersComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const table = fixture.debugElement.query(By.directive(Table)).injector.get(Table);
+    table.onLazyLoad.emit({
+      first: 20,
+      rows: 10,
+      sortField: 'name',
+      sortOrder: 1,
+      filters: {},
+    });
+    await vi.waitFor(() => {
+      expect(api.getPagedCustomers).toHaveBeenLastCalledWith(
+        expect.objectContaining({ page: 3, pageSize: 10 }),
+        expect.objectContaining({ suppressErrorNotification: true }),
+      );
+    });
+  });
+
+  it('loads page 2 on the first Next-button interaction', async () => {
+    api.getPagedCustomers.mockImplementation((query) =>
+      of({
+        items: customers,
+        totalCount: 30,
+        page: query.page,
+        pageSize: query.pageSize,
+      }),
+    );
+    const fixture = TestBed.createComponent(CustomersComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const table = fixture.debugElement.query(By.directive(Table)).injector.get(Table);
+    table.onLazyLoad.emit({
+      first: 10,
+      rows: 10,
+      sortField: 'name',
+      sortOrder: 1,
+      filters: {},
+    });
+    await vi.waitFor(() => {
+      expect(api.getPagedCustomers).toHaveBeenLastCalledWith(
+        expect.objectContaining({ page: 2, pageSize: 10 }),
+        expect.objectContaining({ suppressErrorNotification: true }),
+      );
+    });
+  });
+
+  it('loads the first selected page after the Customers component is recreated', async () => {
+    api.getPagedCustomers.mockImplementation((query) =>
+      of({
+        items: customers,
+        totalCount: 30,
+        page: query.page,
+        pageSize: query.pageSize,
+      }),
+    );
+    const firstFixture = TestBed.createComponent(CustomersComponent);
+    firstFixture.detectChanges();
+    await firstFixture.whenStable();
+    firstFixture.destroy();
+
+    const fixture = TestBed.createComponent(CustomersComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const table = fixture.debugElement.query(By.directive(Table)).injector.get(Table);
+    table.onLazyLoad.emit({
+      first: 10,
+      rows: 10,
+      sortField: 'name',
+      sortOrder: 1,
+      filters: {},
+    });
+    await vi.waitFor(() => {
+      expect(api.getPagedCustomers).toHaveBeenLastCalledWith(
+        expect.objectContaining({ page: 2, pageSize: 10 }),
+        expect.objectContaining({ suppressErrorNotification: true }),
+      );
+    });
+  });
+
   it('enables Delete for any selection and Edit only for one selected row', async () => {
     const fixture = TestBed.createComponent(CustomersComponent);
     fixture.detectChanges();
