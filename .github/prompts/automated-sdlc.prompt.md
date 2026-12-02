@@ -1,6 +1,6 @@
 ---
 name: "Automated SDLC"
-description: "Run the complete Jira/GitHub Issue-to-AWS CodeCommit pull request workflow without pausing for routine user input."
+description: "Run the complete Jira/GitHub Issue-to-GitHub pull request workflow without pausing for routine user input."
 argument-hint: "Jira key or GitHub issue number, for example POC-123 or #15"
 agent: "agent"
 ---
@@ -46,12 +46,12 @@ Before creating or modifying files:
 
 1. Resolve the work item and its title, requirements, acceptance criteria, and linked work items. Read `.github/copilot-instructions.md` and the relevant code and tests.
 2. Inspect Git status and remotes. Require a clean worktree before starting; do not overwrite, stash, stage, or commit pre-existing user changes.
-3. Identify the AWS CodeCommit remote from the configured Git remote URLs, repository name, and region. Do not assume the remote is named `origin`.
-4. Verify AWS identity and access to the CodeCommit repository/main branch without displaying credentials. Confirm the AWS CLI and Git are available.
+3. Identify the GitHub remote from the configured Git remote URLs and repository name. Do not assume the remote is named `origin`.
+4. Verify GitHub authentication and access to the repository and `main` branch without displaying credentials. Confirm Git and GitHub CLI (`gh`) are available.
 5. Derive the feature branch name using the established Jira or GitHub Issue naming convention. Check local and remote branch names for collisions.
-6. If the work item, clean worktree, CodeCommit remote, AWS identity/permissions, main branch, required tooling, or unique branch cannot be verified, stop before creating specifications or making source changes and report the blocker.
+6. If the work item, clean worktree, GitHub remote, GitHub authentication/permissions, main branch, required tooling, or unique branch cannot be verified, stop before creating specifications or making source changes and report the blocker.
 
-Use the configured CodeCommit repository for all Git fetch, branch, commit, push, synchronization, and pull-request operations. Use connected Jira/GitHub sources only to retrieve and reference work-item information. Never fall back to GitHub for source-control actions.
+Use the configured GitHub repository for all Git fetch, branch, commit, push, synchronization, and pull-request operations. Use connected Jira/GitHub sources to retrieve and reference work-item information. The repository source of truth is GitHub.
 
 ## Phase 1 — Grill
 
@@ -78,15 +78,15 @@ Verify every approved requirement maps to design, implementation scope, and at l
 
 Execute the setup procedure in [setup.prompt.md](./setup.prompt.md), accounting for the specification files generated in this run as expected worktree changes. Do not treat any pre-existing user changes as generated artifacts.
 
-Fetch the latest `main` from the identified CodeCommit remote and create the feature branch from that fetched `main` revision. Preserve the generated specification files when switching branches. Do not reset, discard, or overwrite files to make branch creation succeed. If the branch cannot be created safely from the latest CodeCommit `main`, stop and report the blocker.
+Fetch the latest `main` from the identified GitHub remote and create the feature branch from that fetched `main` revision. Preserve the generated specification files when switching branches. Do not reset, discard, or overwrite files to make branch creation succeed. If the branch cannot be created safely from the latest GitHub `main`, stop and report the blocker.
 
-Verify the new branch, CodeCommit remote, repository state, dependency restoration, and configuration readiness before proceeding.
+Verify the new branch, GitHub remote, repository state, dependency restoration, and configuration readiness before proceeding.
 
 ## Phase 4 — Develop
 
 Execute [develop.prompt.md](./develop.prompt.md) against the approved specifications and feature branch. Implement only the approved scope, add/update tests and documentation, and run all applicable backend and frontend builds and tests. Report actual command results.
 
-GitHub Actions under `.github/workflows` do not run automatically for CodeCommit pull requests. Do not claim those workflows ran; use local build and test results unless a CodeCommit CI integration is explicitly configured.
+GitHub Actions under `.github/workflows` may run automatically after the branch is pushed and a pull request is created. Do not claim workflow success unless actual workflow results are available. Use local build and test results as the primary evidence unless GitHub Actions results have been explicitly verified.
 
 Proceed only when required builds and tests pass. If a failure cannot be resolved within the approved scope, stop without committing or pushing.
 
@@ -100,17 +100,25 @@ If review returns **Changes Required** or **Blocked**, fix findings that are wit
 
 Execute [commit.prompt.md](./commit.prompt.md). Recheck the exact changes to be committed, including the specification artifacts; exclude unrelated files, secrets, and generated build output.
 
-Commit using the established Jira/GitHub work-item message format. Push and synchronize the feature branch only with the identified AWS CodeCommit remote. Keep `main` protected: never commit or push feature changes directly to it. If synchronization creates conflicts, resolve only when the intended result is unambiguous and remains within approved scope; otherwise stop. Rerun affected validation after conflict resolution.
+Commit using the established Jira/GitHub work-item message format. Push and synchronize the feature branch only with the identified GitHub remote. Keep `main` protected: never commit or push feature changes directly to it. If synchronization creates conflicts, resolve only when the intended result is unambiguous and remains within approved scope; otherwise stop. Rerun affected validation after conflict resolution.
 
 Proceed only when the feature branch is pushed and synchronized, the commit is verified, and the working tree is clean.
 
 ## Phase 7 — Pull Request
 
-Execute [pr.prompt.md](./pr.prompt.md) and create an AWS CodeCommit pull request using the AWS CLI `codecommit create-pull-request` operation from the feature branch to `main`. Before creating it, use `codecommit list-pull-requests` to check for an existing open pull request with the same source and destination; do not create a duplicate.
+Execute [pr.prompt.md](./pr.prompt.md) and create a GitHub pull request using the GitHub CLI (`gh pr create`) from the feature branch to `main`.
 
-Use the configured AWS credentials and region. Include the work-item reference, summary, requirement/specification traceability, files changed, actual build/test results, review result, known risks, and rollback considerations in the description. Link a GitHub Issue where applicable, but do not claim that a CodeCommit pull request automatically closes it.
+Before creating it, check for an existing open pull request with the same source and destination branches using GitHub CLI. Do not create a duplicate pull request.
 
-Verify the created pull request with `codecommit get-pull-request` and confirm its repository, source branch, destination branch, and open status. Do not merge it, approve it as a human reviewer, or deploy it.
+Use the configured GitHub authentication and repository.
+
+Include the work-item reference, summary, requirement/specification traceability, files changed, actual build/test results, review result, known risks, and rollback considerations in the description.
+
+Link a GitHub Issue where applicable, using the repository's established issue-linking conventions.
+
+Verify the created pull request using GitHub CLI (`gh pr view`) andository, source branch, destination branch, and open status.
+
+Do not merge it, approve it as a human reviewer, or deploy it.
 
 ## Final report
 
@@ -118,7 +126,7 @@ After the pull request has been created and verified, return a concise report co
 
 - Work item and requirement source
 - Phase completion status for Grill, Spec, Setup, Develop, Review, Commit, and Pull Request
-- Feature branch, CodeCommit repository/region, commit SHA, and pull-request ID/link
+- Feature branch, GitHub repository, commit SHA, and pull-request ID/link
 - Actual build and test results
 - Agent approval status and assumptions recorded in the specifications
 - Review outcome, risks, and known limitations
