@@ -61,7 +61,7 @@ export class CustomersComponent implements OnDestroy {
   protected readonly sortField = signal<CustomerFilterField>('name');
   protected readonly sortDirection = signal<'asc' | 'desc'>('asc');
   protected readonly activeFilters = signal<readonly CustomerFilter[]>([]);
-  private lastFilterKey: string | null = null;
+  private lastFilterKey: string = JSON.stringify([]);
 
   protected get actionBarActions(): readonly ActionBarAction[] {
     return [
